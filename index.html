@@ -340,7 +340,7 @@ function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({m:matches.filt
 /* ---------- Hébergement hors Claude : données partagées via Supabase ----------
    Renseigne ici l'URL du projet et la clé « anon public » (Project Settings > API).
    Laisse vide : chaque appareil garde ses propres données. */
-const SUPA={url:'https://bqrvehwoobxnojnzsqps.supabase.co',key:'COLLE-ICI-LA-CLE'};
+const SUPA={url:'https://bqrvehwoobxnojnzsqps.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxcnZlaHdvb2J4bm9qbnpzcXBzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MTI5NzQsImV4cCI6MjExMzA4ODk3NH0.g1prDIJU3gh0iEvgg6wpoUJdHTrBEHTiuD9KNhuejfE'};
 const supaOn=()=>!!(SUPA.url&&SUPA.key&&SUPA.key!=='COLLE-ICI-LA-CLE')&&!(window.claude&&window.claude.use);
 const CODEK='hbcal-code';
 const teamCode=()=>{try{return localStorage.getItem(CODEK)||''}catch(e){return''}};
