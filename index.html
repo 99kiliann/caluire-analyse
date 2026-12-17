@@ -340,12 +340,12 @@ function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({m:matches.filt
 /* ---------- Hébergement hors Claude : données partagées via Supabase ----------
    Renseigne ici l'URL du projet et la clé « anon public » (Project Settings > API).
    Laisse vide : chaque appareil garde ses propres données. */
-const SUPA={url:'',key:''};
-const supaOn=()=>!!(SUPA.url&&SUPA.key)&&!(window.claude&&window.claude.use);
+const SUPA={url:'https://bqrvehwoobxnojnzsqps.supabase.co',key:'COLLE-ICI-LA-CLE'};
+const supaOn=()=>!!(SUPA.url&&SUPA.key&&SUPA.key!=='COLLE-ICI-LA-CLE')&&!(window.claude&&window.claude.use);
 const CODEK='hbcal-code';
 const teamCode=()=>{try{return localStorage.getItem(CODEK)||''}catch(e){return''}};
 function devId(){try{let i=localStorage.getItem('hbcal-dev');if(!i){i='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('hbcal-dev',i)}return i}catch(e){return'd0'}}
-const sHead=()=>({apikey:SUPA.key,Authorization:'Bearer '+SUPA.key,'Content-Type':'application/json','x-team-code':teamCode()});
+const sHead=()=>({apikey:SUPA.key,...(/^sb_/.test(SUPA.key)?{}:{Authorization:'Bearer '+SUPA.key}),'Content-Type':'application/json','x-team-code':teamCode()});
 async function checkCode(code){try{const r=await fetch(SUPA.url.replace(/\/$/,'')+'/rest/v1/rpc/check_team',{method:'POST',headers:{...sHead(),'x-team-code':code},body:'{}'});return r.ok&&(await r.json())===true}catch(e){return null}}
 function makeSupaDB(){
   const base=SUPA.url.replace(/\/$/,'')+'/rest/v1/docs';const cache={},subs={};let last='1970-01-01T00:00:00Z',timer=null,errCb=[];
