@@ -84,6 +84,8 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .edit{background:#fff4d6;color:#5a4300;border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600}
 .keys{font-size:13px;color:var(--mut);margin-top:8px}.keys kbd{font:600 12px Barlow,sans-serif;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--chip)}
 @media(max-width:899px){.keys{display:none}}
+.srch{display:flex;gap:6px;margin-bottom:4px}.srch input{flex:1;font:16px Barlow,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#qInfo{margin:2px 0 6px;min-height:0}#qInfo:empty{display:none}
 .rl{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .badge{display:inline-block;padding:2px 8px;border-radius:6px;color:#fff;font-size:13px;font-weight:600}
 .x{background:none;border:1px solid var(--line);color:inherit;border-radius:8px;min-height:36px;min-width:36px;cursor:pointer;font:inherit}
@@ -108,7 +110,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
   </div>
   <div class="colR card" id="form"></div>
 </div>
-<div class="wrap"><div class="card"><div class="chead"><h2>Derniers tirs</h2><button id="bUndo" class="btn sm ghost">Annuler mon dernier tir</button></div><div id="recent"></div></div></div>
+<div class="wrap"><div class="card"><div class="chead"><h2>Derniers tirs</h2></div><div class="srch"><input type="search" id="qShots" autocomplete="off" placeholder="Rechercher : joueur, n°, équipe, arrêt, contré, 7 m, pivot, 2e MT…" aria-label="Rechercher dans les tirs"><button class="x" id="qClear" aria-label="Effacer la recherche" hidden>×</button></div><p class="mut" id="qInfo"></p><div id="recent"></div></div></div>
 </section>
 
 <style>
@@ -525,12 +527,17 @@ function renderForm(){
   if(F.adding){const i=$('addName');i&&i.focus()}
 }
 let delArm=null;
+const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function hay(s){const p=rosterP(cur,s.side,s.shooter)||{},z=zoneOf(s.g);return nrm([s.shooter||'inconnu',p.num?'n°'+p.num+' #'+p.num+' '+p.num:'',cur[s.side].name,lab(RES,s.res),s.res==='contre'?'contre bloque':'',s.res==='acote'?'rate hors cadre':'',s.res==='poteau'?'barre':'',lab(SIT,s.sit),s.sit==='7m'?'7m penalty':'',s.sit==='ca'?'contre-attaque ca':'',lab(POS,s.pos),s.type?lab(TYP,s.type):'','gardien '+(s.gk||''),lab(HALF,s.half),s.mt!=null?Math.floor(s.mt/60)+'e min '+Math.floor(s.mt/60)+"'":'',z>=0?ZN[z]:'',s.who?'saisi par '+s.who:''].join(' | '))}
 function renderRecent(){
-  const list=cur.shots.slice(-12).reverse();
-  if(!list.length){$('recent').innerHTML='<p class="empty">Aucun tir pour l\'instant. Touche le terrain, puis la cage.</p>';return}
-  const n=cur.shots.length;
-  $('recent').innerHTML=list.map((s,i)=>{const z=zoneOf(s.g),t=s.vt!=null?`<button class="x" data-act="seek" data-v="${s.vt}" title="Revoir dans la vidéo">▶ ${fmtT(s.vt)}</button>`:'<span></span>';
-    return `<div class="rl"><span class="mut">#${n-i}</span><span><b>${esc(dispP(cur,s.side,s.shooter||'Inconnu'))}</b> <span class="mut">(${esc(cur[s.side].name)}) · ${esc(lab(POS,s.pos))}${z>=0?' · '+ZN[z]:''}${runLen(s)!=null?' · course '+runLen(s).toFixed(1)+' m':''}${s.p&&s.sit!=='7m'?' · '+Math.round(ANG(s.p))+'°':''}</span><br><span class="badge" style="background:${COL[s.res]}">${esc(lab(RES,s.res))}</span> <span class="mut">${s.mt!=null?mins(s.mt)+' · ':''}${esc(lab(HALF,s.half))} · ${esc(lab(SIT,s.sit))}${s.type?' · '+esc(lab(TYP,s.type)):''}${s.who?' · saisi par '+esc(s.who):''}</span></span>${t}<button class="x" data-act="editShot" data-v="${esc(s.id)}" aria-label="Modifier ce tir">✎</button><button class="x" data-act="del" data-v="${esc(s.id)}" aria-label="Supprimer ce tir">${delArm===s.id?'Sûr ?':'×'}</button></div>`}).join('');
+  const q=($('qShots')&&$('qShots').value||'').trim(),toks=nrm(q).replace(/\b7\s*m(etres?)?\b/g,'7m').replace(/contre[\s-]+attaques?/g,'ca').split(/\s+/).filter(Boolean);
+  if($('qClear'))$('qClear').hidden=!q;
+  const idx=new Map(cur.shots.map((s,i)=>[s,i+1]));
+  let list;if(toks.length){const all=cur.shots.filter(s=>{const H=hay(s);return toks.every(t=>/^contres?$/.test(t)?s.res==='contre':/^arrets?$/.test(t)?s.res==='arret':/^buts?$/.test(t)?s.res==='but':t==='ca'?s.sit==='ca':H.includes(t))}).reverse();const o=stat(all);$('qInfo').textContent=all.length?`${all.length} tir${all.length>1?'s':''} trouvé${all.length>1?'s':''} · ${o.but} but${o.but>1?'s':''} · ${o.arret} arrêt${o.arret>1?'s':''} · réussite ${pc(o.but,o.n)}`:'Aucun tir ne correspond.';list=all.slice(0,300)}
+  else{$('qInfo').textContent='';list=cur.shots.slice(-12).reverse()}
+  if(!list.length){$('recent').innerHTML=toks.length?'':'<p class="empty">Aucun tir pour l\'instant. Touche le terrain, puis la cage.</p>';return}
+  $('recent').innerHTML=list.map((s)=>{const z=zoneOf(s.g),t=s.vt!=null?`<button class="x" data-act="seek" data-v="${s.vt}" title="Revoir dans la vidéo">▶ ${fmtT(s.vt)}</button>`:'<span></span>';
+    return `<div class="rl"><span class="mut">#${idx.get(s)}</span><span><b>${esc(dispP(cur,s.side,s.shooter||'Inconnu'))}</b> <span class="mut">(${esc(cur[s.side].name)}) · ${esc(lab(POS,s.pos))}${z>=0?' · '+ZN[z]:''}${runLen(s)!=null?' · course '+runLen(s).toFixed(1)+' m':''}${s.p&&s.sit!=='7m'?' · '+Math.round(ANG(s.p))+'°':''}</span><br><span class="badge" style="background:${COL[s.res]}">${esc(lab(RES,s.res))}</span> <span class="mut">${s.mt!=null?mins(s.mt)+' · ':''}${esc(lab(HALF,s.half))} · ${esc(lab(SIT,s.sit))}${s.type?' · '+esc(lab(TYP,s.type)):''}${s.who?' · saisi par '+esc(s.who):''}</span></span>${t}<button class="x" data-act="editShot" data-v="${esc(s.id)}" aria-label="Modifier ce tir">✎</button><button class="x" data-act="del" data-v="${esc(s.id)}" aria-label="Supprimer ce tir">${delArm===s.id?'Sûr ?':'×'}</button></div>`}).join('');
 }
 function ensureGk(){const g=cur[other(F.side)].roster.filter(p=>p.gk);if(!g.some(p=>p.n===F.gk))F.gk=g[0]?g[0].n:null}
 function resetForm(msg){Object.assign(F,{res:null,rec:null,pos:null,posManual:false,type:null,shooter:null,s:null,p:null,g:null,edit:null,msg});if(F.sit==='7m'||F.sit==='vide')F.sit='place'}
@@ -748,7 +755,7 @@ $('courseOn').addEventListener('change',e=>{F.course=e.target.checked;if(!F.cour
 $('v3On').addEventListener('change',e=>{F.v3=e.target.checked;drawGoalInput()});
 $('bClearPts').addEventListener('click',()=>{F.s=F.p=F.g=null;if(!F.posManual)F.pos=null;drawCourtInput();drawGoalInput();renderForm()});
 function undo(){let i=cur.shots.length-1;while(i>=0&&cur.shots[i].by&&me&&cur.shots[i].by!==me)i--;if(i<0){F.msg='Aucun tir de ta part à annuler.';renderForm();return}const[s]=cur.shots.splice(i,1);F.msg='Ton dernier tir est annulé.';F.edit=null;dropShot(cur,s.id);renderAll()}
-$('bUndo').addEventListener('click',undo);
+$('qShots').addEventListener('input',()=>{delArm=null;renderRecent()});$('qClear').addEventListener('click',()=>{$('qShots').value='';renderRecent();$('qShots').focus()});
 $('vidFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);vid.hidden=false;$('vctl').hidden=false});
 $('msel').addEventListener('change',e=>{const m=matches.find(x=>x.id===e.target.value);if(m){setCur(m);if(SF.team.length===1)SF.team='A';if(JF.team.length===1)JF.team='A';renderAll()}});
 $('bNew').addEventListener('click',()=>openNew(CO().club,null));
