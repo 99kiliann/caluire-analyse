@@ -80,6 +80,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .clock{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--chip);border-radius:12px;padding:8px;margin-bottom:12px}
 .clock b{font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;min-width:3.2em}
 .clock .x{min-height:40px;padding:0 10px}
+.tsel{display:inline-flex;align-items:center;gap:4px}.tsel select{min-height:40px;padding:0 6px;font-variant-numeric:tabular-nums}.tsel span{font-size:14px;color:var(--mut)}
 .edit{background:#fff4d6;color:#5a4300;border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600}
 .keys{font-size:13px;color:var(--mut);margin-top:8px}.keys kbd{font:600 12px Barlow,sans-serif;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--chip)}
 @media(max-width:899px){.keys{display:none}}
@@ -498,7 +499,10 @@ function drawGoalInput(){
   if(F.g){const [mx,my]=C.pr([8.5+F.g.x/100,0,2-F.g.y/100]);o+=`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="14" fill="none" stroke="var(--red)" stroke-width="5"/><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4" fill="var(--red)"/>`}
   $('goal').innerHTML=o;
 }
-function clockHtml(){return`<div class="clock"><b id="ckT">${fmtT(ckNow())}</b><button class="x" data-act="ck">${CK.run?'⏸ Pause':'▶ Chrono'}</button><button class="x" data-act="ckadd" data-v="-10">−10 s</button><button class="x" data-act="ckadd" data-v="10">+10 s</button><button class="x" data-act="ckadd" data-v="60">+1 min</button></div>`}
+const tSel=(t,pre,lab)=>{t=Math.max(0,Math.round(t||0));const m=Math.floor(t/60),s=t%60;const o=(n,v)=>Array.from({length:n},(_,i)=>`<option value="${i}" ${i===v?'selected':''}>${String(i).padStart(2,'0')}</option>`).join('');return`<span class="tsel"><select id="${pre}M" aria-label="${lab} : minutes">${o(Math.max(71,m+1),m)}</select><span>min</span><select id="${pre}S" aria-label="${lab} : secondes">${o(60,s)}</select><span>s</span></span>`};
+function clockHtml(){
+  if(F.edit)return`<div class="clock"><span class="mut" style="font-weight:600">Temps du tir</span>${tSel(F.mt,'eT','Temps du tir')}<span class="mut">${F.mt==null?'(non renseigné)':''}</span></div>`;
+  return`<div class="clock"><b id="ckT">${fmtT(ckNow())}</b><button class="x" data-act="ck">${CK.run?'⏸ Pause':'▶ Chrono'}</button>${tSel(ckNow(),'ck','Temps de jeu')}<button class="x" data-act="ckadd" data-v="-10">−10 s</button><button class="x" data-act="ckadd" data-v="10">+10 s</button><button class="x" data-act="ckadd" data-v="60">+1 min</button></div>`}
 function renderForm(){
   const defSide=other(F.side),gks=cur[defSide].roster.filter(p=>p.gk);
   const pi=p=>{const i=POS.findIndex(x=>x[0]===p.pos);return p.gk?99:i<0?50:i};
@@ -536,14 +540,14 @@ function saveShot(){
   if(!F.res){F.msg='Choisis le résultat du tir (ou touche B, A, C, P, X).';renderForm();return}
   const rp=F.shooter&&(rosterP(cur,F.side,F.shooter)||{}).pos;
   const data={side:F.side,half:F.half,shooter:F.shooter,gk:F.sit==='vide'?null:F.gk,res:F.res,rec:F.res==='arret'?F.rec:null,sit:F.sit,pos:F.pos||(F.sit==='7m'?rp||null:autoPos(F.p)),type:F.type,s:F.course?F.s:null,p:F.p,g:F.g};
-  if(F.edit){const s=cur.shots.find(x=>x.id===F.edit);if(s){Object.assign(s,data);putShot(cur,s)}resetForm('Tir mis à jour.');renderAll();return}
+  if(F.edit){const s=cur.shots.find(x=>x.id===F.edit);if(s){Object.assign(s,data,F.mt!=null?{mt:F.mt}:{});putShot(cur,s)}resetForm('Tir mis à jour.');renderAll();return}
   const v=$('vid'),vt=v.src&&!v.hidden&&isFinite(v.currentTime)?Math.round(v.currentTime*10)/10:null;
   const mt=CK.run||CK.base>0?Math.round(ckNow()):null;
   const ns={id:uid(),...data,vt,mt,ts:Date.now()};cur.shots.push(ns);
   if(CK.run){cur.clock=Math.round(ckNow())}
   putShot(cur,ns);resetForm('Tir n°'+cur.shots.length+' enregistré.');renderAll();
 }
-function editShot(id){const s=cur.shots.find(x=>x.id===id);if(!s)return;Object.assign(F,{edit:id,side:s.side,half:s.half,shooter:s.shooter,gk:s.gk,res:s.res,rec:s.rec,sit:s.sit,pos:s.pos,posManual:true,type:s.type,s:s.s,p:s.p,g:s.g,course:!!s.s||F.course,msg:''});$('courseOn').checked=F.course;location.hash='saisie';renderAll();window.scrollTo({top:0,behavior:'smooth'})}
+function editShot(id){const s=cur.shots.find(x=>x.id===id);if(!s)return;Object.assign(F,{edit:id,mt:s.mt??null,side:s.side,half:s.half,shooter:s.shooter,gk:s.gk,res:s.res,rec:s.rec,sit:s.sit,pos:s.pos,posManual:true,type:s.type,s:s.s,p:s.p,g:s.g,course:!!s.s||F.course,msg:''});$('courseOn').checked=F.course;location.hash='saisie';renderAll();window.scrollTo({top:0,behavior:'smooth'})}
 
 /* ---------- Statistiques ---------- */
 function courtShots(sh){
@@ -817,7 +821,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   }
   F.msg='';renderForm();drawGoalInput();
 });
-setInterval(()=>{if(CK.run){const el=$('ckT');if(el)el.textContent=fmtT(ckNow())}},500);
+setInterval(()=>{if(CK.run){const el=$('ckT');if(el)el.textContent=fmtT(ckNow());const t=Math.round(ckNow()),a=document.activeElement,m=$('ckM'),s=$('ckS');if(m&&s&&a!==m&&a!==s){const mm=Math.floor(t/60);if(mm>=m.options.length)m.add(new Option(String(mm).padStart(2,'0'),mm));m.value=mm;s.value=t%60}}},500);
+document.addEventListener('change',e=>{const id=e.target.id;
+  if(id==='ckM'||id==='ckS'){const t=(+$('ckM').value)*60+(+$('ckS').value);CK.base=t;CK.t0=Date.now();if(!CK.run){cur.clock=t;persist(cur)}const el=$('ckT');if(el)el.textContent=fmtT(t);if(t>=1800&&F.half===1){F.half=2;renderForm()}}
+  else if(id==='eTM'||id==='eTS'){F.mt=(+$('eTM').value)*60+(+$('eTS').value)}});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 
 /* ---------- Accueil ---------- */
