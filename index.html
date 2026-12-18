@@ -48,7 +48,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
   <div class="brand"><h1>Caluire · Analyse des tirs</h1><button id="bWho" class="who" aria-label="Changer de profil ou de championnat"></button><button id="bTuto" class="who" aria-label="Revoir le tutoriel">? Tuto</button><span id="sync" class="sync">Chargement…</span></div>
   <div class="mrow"><select id="msel" aria-label="Match analysé"></select><button id="bNew" class="btn">Nouveau match</button><button id="bManage" class="btn ghost">Gérer</button></div>
   <div id="score" class="score"></div>
-  <nav class="tabs" id="tabs"><a href="#saisie">Saisie</a><a href="#stats">Stats</a><a href="#joueurs">Joueurs</a><a href="#n1" id="tabChamp">Championnat</a></nav>
+  <nav class="tabs" id="tabs"><a href="#accueil">Accueil</a><a href="#saisie">Saisie</a><a href="#stats">Stats</a><a href="#joueurs">Joueurs</a><a href="#n1" id="tabChamp">Championnat</a></nav>
 </div><div id="demoNote" class="note" hidden>Match d'exemple avec des données fictives. Crée ton match avec « Nouveau match » pour commencer.</div></header>
 
 <style>
@@ -90,7 +90,25 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .badge{display:inline-block;padding:2px 8px;border-radius:6px;color:#fff;font-size:13px;font-weight:600}
 .x{background:none;border:1px solid var(--line);color:inherit;border-radius:8px;min-height:36px;min-width:36px;cursor:pointer;font:inherit}
 </style>
-<section id="v-saisie" class="view"><div class="wrap saisie">
+<style>
+.home{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}@media(min-width:700px){.home{grid-template-columns:1fr 1fr}}
+.bigbtn{font:inherit;text-align:left;cursor:pointer;border:0;border-radius:18px;padding:22px;min-height:150px;color:#fff;background:var(--top);display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.bigbtn.alt{background:#1f9d55}.bigbtn b{font:700 34px/1 "Barlow Condensed",sans-serif}.bigbtn span{opacity:.9}.bigbtn i{font-style:normal;font-size:40px;line-height:1;margin-bottom:auto}
+.bigbtn:focus-visible,.tcard:focus-visible,.mcard:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
+.tgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.tcard{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-height:150px}
+.tcard:hover{border-color:var(--blue)}.tcard b{font:700 18px/1.1 "Barlow Condensed",sans-serif}.tcard small{color:var(--mut);font-size:13px}
+.logo{width:64px;height:64px;object-fit:contain;flex:none}.logo.sm{width:40px;height:40px}.logo.xs{width:28px;height:28px}
+.ini{display:grid;place-items:center;border-radius:50%;background:var(--chip);color:var(--ink);font:700 20px "Barlow Condensed",sans-serif}
+.mcard{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;width:100%;margin-bottom:10px;text-align:center}
+.mcard:hover{border-color:var(--blue)}.mcard .tm{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:600}
+.mcard .sc{font:700 30px/1 "Barlow Condensed",sans-serif}.mcard .dt{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.res-w{color:#1f9d55}.res-l{color:#e0312b}
+.thead2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.thead2 h2{font-size:30px;flex:1}
+</style>
+<section id="v-accueil" class="view" hidden><div class="wrap" id="homeBox"></div></section>
+
+<section id="v-saisie" class="view" hidden><div class="wrap saisie">
   <div class="colL">
     <details id="vidBox" class="card"><summary>Vidéo du match (facultatif)</summary>
       <label class="file">Charger une vidéo<input type="file" id="vidFile" accept="video/*"></label>
@@ -281,6 +299,9 @@ const COMPS={
 };
 for(const k in COMPS){const c=COMPS[k];c.PL=c.FP.split('|').map(s=>{const[n,i,b,m]=s.split(';');return{n:tc(n),c:+i,b:+b,m:+m}});c.GKL=c.GP.split('|').map(s=>{const[n,i,a,m]=s.split(';');return{n:tc(n),c:+i,a:+a,m:+m}})}
 const CO=()=>COMPS[P.niv]||COMPS.N1;
+COMPS.N1.LOGO="2024-04-24-7199420f-b5c5-4f23-bf49-215b6a3e795c|2018-07-11-8c18891b-84a9-4377-86a0-ee2e853891a8|2016-06-30-827f9aa6-2624-43ad-8b65-1d88d19430fe|2017-07-24-269bb528-ac71-42c7-88ef-b5f6e64a9b08|2021-05-31-a7873b97-7eb2-478f-bce0-52365ac414a1|2026-09-01-5f4defc2-b086-4966-82d1-2830467358ea|2015-10-30-fcae5bc7-4a14-43f0-bccb-e00fc06d94bc|2024-09-10-ff857f96-0e82-40d9-96a7-f5fe297c6bb4|2023-08-30-af255a31-2107-41d0-b2f7-4718619043b5|2015-04-24-b0ca19b5-b664-4608-9ba6-41b4c6e7593f|2019-07-02-fbb2f17b-7b60-4bf3-b008-de3e641fb4be|2023-06-09-479da650-d6ce-404c-b35e-9ba95c330e94".split('|');COMPS.N3.LOGO="2026-09-01-5f4defc2-b086-4966-82d1-2830467358ea|2019-08-05-421ee238-233f-48e1-823f-a28aac72b032|2023-06-22-4e9b3a27-e739-445a-8923-c84cf46a40dd|2024-10-01-0a805611-1d54-4047-acd6-570016b7f19a|2019-06-04-a1f2313d-f01a-4be5-b198-b56231690b37|2022-07-30-89ecfee5-e3b7-4078-a0f0-5177ae2b82c8|2015-09-17-5eb9aee6-dae1-4a35-9fda-753fe56dee69|2015-04-24-5e04add3-62e3-4d58-89bb-0cf8d765f829|2023-04-04-57ba7c37-64ea-491f-a28b-f0cf9601fffa|2024-07-15-564dbd6e-509f-471d-a85d-a9d306a1ad1e|2021-05-06-2c093006-dc32-4c25-b98a-b55c7fc3738d|2023-06-13-aafcd1fa-f17f-47e1-ab3c-1d7c488f6623".split('|');
+function logo(ci,cls=''){const L=CO(),nm=ci!=null&&L.CL[ci]?L.CL[ci][1]:'?',f=nm.replace(/[^A-Za-zÀ-ÿ]/g,'').slice(0,2).toUpperCase(),id=ci!=null&&L.LOGO[ci];
+  return id?`<img class="logo ${cls}" alt="" loading="lazy" src="https://media-logos-clubs.ffhandball.fr/128/${id}.webp" onerror="this.outerHTML='<span class=&quot;logo ini ${cls}&quot;>${f}</span>'">`:`<span class="logo ini ${cls}">${esc(f)}</span>`}
 const goalsOf=(c,n)=>(CO().PL.find(p=>p.c===c&&p.n===n)||{b:0}).b;
 const isGk=(c,n)=>CO().GKL.some(g=>g.c===c&&g.n===n)&&goalsOf(c,n)<=3;
 function rosterOf(c){const L=CO();const r=L.PL.filter(p=>p.c===c).map(p=>({n:p.n,gk:isGk(c,p.n),num:'',pos:''}));L.GKL.filter(g=>g.c===c&&!r.some(x=>x.n===g.n)).forEach(g=>r.push({n:g.n,gk:true,num:'',pos:''}));return r}
@@ -693,6 +714,24 @@ function renderRoster(){
   $('rEdit').innerHTML=`<div class="card"><h2>Effectif de ${esc(cur[sd].name)} pour ce match</h2><p class="mut">Numéro, poste habituel et gardien. Le poste pré-remplit la saisie quand le tir n'est pas encore placé et sert pour les jets de 7 m.</p>${R.map((p,i)=>`<div class="re"><input type="text" inputmode="numeric" class="num" value="${esc(p.num||'')}" data-ro="num" data-sd="${sd}" data-i="${i}" aria-label="Numéro de ${esc(p.n)}" placeholder="N°"><span>${esc(p.n)}</span><select data-ro="pos" data-sd="${sd}" data-i="${i}" aria-label="Poste de ${esc(p.n)}">${opts([['','Poste ?'],...POS],p.pos||'')}</select><label class="sw"><input type="checkbox" data-ro="gk" data-sd="${sd}" data-i="${i}" ${p.gk?'checked':''}> Gardien</label><button class="x" data-act="rdel" data-sd="${sd}" data-v="${i}" aria-label="Retirer ${esc(p.n)}">×</button></div>`).join('')}<div class="addrow"><input type="text" id="rAdd" placeholder="Ajouter un joueur" aria-label="Nom du joueur à ajouter"><button class="btn sm" data-act="radd" data-sd="${sd}">Ajouter</button></div></div>`;
 }
 
+/* ---------- Accueil : nouveau match / regarder un match ---------- */
+const HS={mode:'menu',team:null};
+const clubOf=(m,sd)=>{if(m[sd].club!=null&&CO().CL[m[sd].club])return m[sd].club;const n=nrm(m[sd].name);const i=CO().CL.findIndex(c=>nrm(c[1])===n||nrm(c[0])===n||(n.length>3&&nrm(c[1]).startsWith(n.split(' ')[0])));return i<0?null:i};
+function renderHome(){
+  const box=$('homeBox'),L=CO(),p=person();
+  if(HS.mode==='menu'){box.innerHTML=`<h2 style="font-size:30px;margin-bottom:12px">${p?'Salut '+esc(p[1])+' !':'Bienvenue'} <span class="mut" style="font:500 16px Barlow,sans-serif">${esc(L.titre)}</span></h2>
+    <div class="home"><button class="bigbtn" data-act="hmNew"><i>＋</i><b>Nouveau match</b><span>Créer un match et saisir les tirs</span></button><button class="bigbtn alt" data-act="hmWatch"><i>▶</i><b>Regarder un match</b><span>Choisir une équipe puis un de ses matchs</span></button></div>`;return}
+  if(HS.mode==='teams'){const rk=c=>L.TAB.findIndex(t=>t[0]===c)+1,cnt=c=>vis().filter(m=>clubOf(m,'A')===c||clubOf(m,'B')===c).length;
+    const order=L.TAB.map(t=>t[0]);
+    box.innerHTML=`<div class="thead2"><button class="btn sm ghost" data-act="hmBack">← Retour</button><h2>Choisis une équipe</h2></div><div class="tgrid">${order.map(c=>`<button class="tcard" data-act="hmTeam" data-v="${c}">${logo(c)}<b>${esc(L.CL[c][1])}</b><small>${rk(c)}e · ${cnt(c)} match${cnt(c)>1?'s':''} analysé${cnt(c)>1?'s':''}</small></button>`).join('')}</div>`;return}
+  const c=HS.team,ms=vis().filter(m=>clubOf(m,'A')===c||clubOf(m,'B')===c).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  box.innerHTML=`<div class="thead2"><button class="btn sm ghost" data-act="hmWatch">← Équipes</button>${logo(c,'sm')}<h2>${esc(L.CL[c][1])}</h2>${ms.length>1?`<button class="btn sm ghost" data-act="season" data-v="${esc(L.CL[c][1])}">Vue saison</button>`:''}</div>
+  ${ms.length?ms.map(m=>{const a=stat(m.shots.filter(s=>s.side==='A')).but,b=stat(m.shots.filter(s=>s.side==='B')).but,mine=clubOf(m,'A')===c?'A':'B',w=(mine==='A'?a-b:b-a);
+    const d=new Date(m.date+'T12:00:00');return`<button class="mcard" data-act="hmOpen" data-v="${esc(m.id)}"><span class="tm">${logo(clubOf(m,'A'),'sm')}${esc(m.A.name)}</span><span class="sc ${w>0?'res-w':w<0?'res-l':''}">${a} – ${b}</span><span class="tm">${logo(clubOf(m,'B'),'sm')}${esc(m.B.name)}</span><span class="dt">${isNaN(d)?esc(m.date):d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} · ${m.shots.length} tirs saisis</span></button>`}).join('')
+  :`<p class="empty">Aucun match analysé pour ${esc(L.CL[c][1])} pour l'instant.</p>`}
+  <button class="btn" data-act="fx" data-a="${c}" data-b="">Nouveau match avec ${esc(L.CL[c][1])}</button>`;
+}
+
 /* ---------- Espace gardien ---------- */
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const isCal=n=>/^caluire/i.test(n||'');
@@ -757,9 +796,9 @@ function importJson(){
 }
 
 /* ---------- Navigation ---------- */
-const VIEWS=['saisie','stats','joueurs','n1'];
-function show(t){tab=VIEWS.includes(t)?t:'saisie';VIEWS.forEach(v=>$('v-'+v).hidden=v!==tab);document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));renderTab()}
-function renderTab(){if(tab==='stats')renderStats();else if(tab==='joueurs')renderJoueurs();else if(tab==='n1')renderN1()}
+const VIEWS=['accueil','saisie','stats','joueurs','n1'];
+function show(t){tab=VIEWS.includes(t)?t:'accueil';VIEWS.forEach(v=>$('v-'+v).hidden=v!==tab);document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));renderTab()}
+function renderTab(){if(tab==='accueil')renderHome();else if(tab==='stats')renderStats();else if(tab==='joueurs')renderJoueurs();else if(tab==='n1')renderN1()}
 function renderAll(){renderHeader();ensureGk();renderForm();drawCourtInput();drawGoalInput();renderRecent();renderTab()}
 
 /* ---------- Événements ---------- */
@@ -839,6 +878,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     case'hNiv':applyProfile(hPick,v);return;
     case'hBack':openHello();return;
     case'tSkip':endTuto();return;
+    case'hmNew':openNew(CO().club,null);return;
+    case'hmWatch':HS.mode='teams';renderHome();return;
+    case'hmBack':HS.mode='menu';renderHome();return;
+    case'hmTeam':HS.mode='team';HS.team=+v;renderHome();window.scrollTo({top:0});return;
+    case'hmOpen':{const m=matches.find(x=>x.id===v);if(m){setCur(m);SF.team='A';JF.team=isCal(m.B.name)&&!isCal(m.A.name)?'B':'A';location.hash='stats';renderAll()}return}
     case'tPrev':showTuto(tI-1);return;
     case'tNext':if(tI>=TUTO.length-1)endTuto();else showTuto(tI+1);return;
     case'hCode':submitCode();return;
@@ -863,6 +907,7 @@ const TUTO=[
  ['Bienvenue 👋',`<p>Cette application sert à <b>saisir chaque tir d'un match</b> (d'où il part, où il va, qui tire, quel gardien) puis à <b>lire les statistiques</b> des tireurs et des gardiens.</p>
  <ul><li><b>Saisie</b> : on entre les tirs pendant ou après le match.</li><li><b>Stats</b> : le résumé du match ou de la saison.</li><li><b>Joueurs</b> : fiches tireurs et gardiens, ton espace gardien.</li><li><b>Nationale 1 / 3</b> : classement, prochaine journée, effectifs.</li></ul>
  <p class="mut">Tout ce que tu saisis est partagé en direct avec le staff (en quelques secondes).</p>`],
+ ['L\'accueil',`<p>Après ce tuto, tu arrives sur l'<b>Accueil</b> avec deux grands boutons :</p><ul><li><b>Nouveau match</b> : tu crées un match et tu saisis les tirs.</li><li><b>Regarder un match</b> : tu choisis une équipe du championnat (avec son logo et son classement), puis tu vois <b>tous ses matchs analysés</b>, du plus récent au plus ancien. Un clic sur un match ouvre ses stats.</li></ul><div class="ex">Le score est en <b style="color:#1f9d55">vert</b> quand l'équipe choisie a gagné, en <b style="color:#e0312b">rouge</b> quand elle a perdu. Avec plusieurs matchs, <b>Vue saison</b> cumule tout.</div><p>Tu reviens à cet écran à tout moment avec l'onglet <b>Accueil</b>.</p>`],
  ['Choisir ou créer un match',`<ul><li>En haut, le <b>menu déroulant</b> choisit le match à afficher.</li><li><b>Nouveau match</b> : choisis la date et les deux équipes. Pour une équipe du championnat, l'effectif est déjà rempli.</li><li>Tu peux coller le <b>lien de la feuille de match</b> et de la <b>vidéo</b> : ils s'affichent sous le score.</li><li><b>Gérer</b> : ouvrir ou supprimer un match, exporter les tirs (CSV pour Excel).</li><li>Le bouton <b>Profil · N1/N3 ▾</b> change de personne ou de championnat.</li></ul>`],
  ['Saisir un tir (1/2) : terrain et cage',`<h3>Le terrain</h3><ul><li>Touche <b>1</b> : le départ de la course du tireur.</li><li>Touche <b>2</b> : l'endroit où il tire. Le poste se remplit tout seul.</li><li>Décoche « Saisir la course » pour ne placer que le point de tir.</li></ul>
  <h3>La cage</h3><ul><li>Elle est dessinée <b>vue depuis le tireur</b> : plus l'angle est fermé, plus la cage paraît étroite.</li><li>Touche l'endroit visé. Hors du cadre = <b>à côté</b> ou <b>poteau</b> automatiquement.</li></ul>`],
@@ -882,7 +927,7 @@ const TUTO=[
 let tI=0;
 function showTuto(i){tI=Math.max(0,Math.min(TUTO.length-1,i));const[t,b]=TUTO[tI];$('tuto').hidden=false;$('tTitle').textContent=t;$('tBody').innerHTML=b;$('tBody').scrollTop=0;$('tStep').textContent=(tI+1)+' / '+TUTO.length;
   $('tDots').innerHTML=TUTO.map((_,k)=>`<i class="${k===tI?'on':''}"></i>`).join('');$('tPrev').hidden=tI===0;$('tNext').textContent=tI===TUTO.length-1?'Terminer':'Suivant';$('tNext').focus()}
-function endTuto(){$('tuto').hidden=true;try{localStorage.setItem('hbcal-tuto','1')}catch(e){}}
+function endTuto(){$('tuto').hidden=true;HS.mode='menu';if(location.hash!=='#accueil')location.hash='accueil';else renderHome();try{localStorage.setItem('hbcal-tuto','1')}catch(e){}}
 const tutoSeen=()=>{try{return localStorage.getItem('hbcal-tuto')==='1'}catch(e){return true}};
 $('bTuto').addEventListener('click',()=>showTuto(0));
 
@@ -901,7 +946,7 @@ function applyProfile(who,niv){
   $('hello').hidden=true;nTeam=CO().club;SF.team=JF.team='A';SF.player='all';
   const c=vis();setCur(c[0]||demo());
   const cs=isCal(cur.B.name)&&!isCal(cur.A.name)?'B':'A';JF.team=cs;
-  renderWho();location.hash=isKeeper()?'joueurs':'stats';renderAll();
+  HS.mode='menu';renderWho();location.hash='accueil';renderAll();
   if(!tutoSeen())showTuto(0);
 }
 $('bWho').addEventListener('click',openHello);
@@ -915,7 +960,7 @@ function start(d){
   if(d&&d.ck){CK.base=d.ck.base||0;if(d.ck.run){CK.run=true;CK.t0=Date.now()}}
   $('courseOn').checked=F.course;$('v3On').checked=F.v3!==false;
   setSync('Enregistré sur cet appareil');
-  ensureGk();renderHeader();show(location.hash.slice(1)||'saisie');renderAll();
+  ensureGk();renderHeader();show(location.hash.slice(1)||'accueil');renderAll();
   if(!(d&&d.P&&d.P.who))openHello();
   window.claude?.hot?.snapshot?.(()=>({P:$('hello').hidden?{who:P.who,niv:P.niv}:null,cur:cur&&cur.id,ck:{base:ckNow(),run:CK.run},F:{side:F.side,half:F.half,gk:F.gk,sit:F.sit,course:F.course,v3:F.v3,s:F.s,p:F.p,g:F.g,res:F.res,pos:F.pos,posManual:F.posManual,type:F.type,shooter:F.shooter,edit:F.edit}}));
   initCloud();
