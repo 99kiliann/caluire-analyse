@@ -45,7 +45,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 .view{padding-top:16px}
 </style>
 <header class="top"><div class="wrap">
-  <div class="brand"><h1>Caluire · Analyse des tirs</h1><button id="bWho" class="who" aria-label="Changer de profil ou de championnat"></button><span id="sync" class="sync">Chargement…</span></div>
+  <div class="brand"><h1>Caluire · Analyse des tirs</h1><button id="bWho" class="who" aria-label="Changer de profil ou de championnat"></button><button id="bTuto" class="who" aria-label="Revoir le tutoriel">? Tuto</button><span id="sync" class="sync">Chargement…</span></div>
   <div class="mrow"><select id="msel" aria-label="Match analysé"></select><button id="bNew" class="btn">Nouveau match</button><button id="bManage" class="btn ghost">Gérer</button></div>
   <div id="score" class="score"></div>
   <nav class="tabs" id="tabs"><a href="#saisie">Saisie</a><a href="#stats">Stats</a><a href="#joueurs">Joueurs</a><a href="#n1" id="tabChamp">Championnat</a></nav>
@@ -206,6 +206,26 @@ svg.show{cursor:default}
 .pick.niv button b{font-size:34px}
 .hback{background:none;border:0;color:#fff;font:600 15px Barlow,sans-serif;min-height:44px;cursor:pointer;padding:0;opacity:.85}
 </style>
+<style>
+.tuto{position:fixed;inset:0;z-index:45;background:rgb(6 14 26/.78);display:grid;place-items:center;padding:14px}
+.tuto[hidden]{display:none}
+.tbox{background:var(--card);color:var(--ink);border-radius:18px;width:min(620px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgb(0 0 0/.4)}
+.thead{background:var(--top);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:10px}
+.thead h2{font-size:26px;flex:1}.thead span{font-size:13px;opacity:.8}
+.tbody{padding:16px 18px;overflow:auto;font-size:16px}
+.tbody h3{margin:12px 0 4px}.tbody ul{margin:6px 0;padding-left:20px}.tbody li{margin:5px 0}
+.tbody .ex{background:var(--chip);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+.tbody b.k{font-family:"Barlow Condensed",sans-serif;font-size:18px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.tfoot{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.tdots{display:flex;gap:5px;flex:1}.tdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--blue)}
+.tskip{background:none;border:0;color:var(--mut);font:600 15px Barlow,sans-serif;min-height:44px;cursor:pointer;text-decoration:underline}
+</style>
+<div class="tuto" id="tuto" hidden><div class="tbox" role="dialog" aria-labelledby="tTitle">
+  <div class="thead"><h2 id="tTitle"></h2><span id="tStep"></span></div>
+  <div class="tbody" id="tBody"></div>
+  <div class="tfoot"><div class="tdots" id="tDots"></div><button class="tskip" data-act="tSkip">Passer le tuto</button><button class="btn ghost" data-act="tPrev" id="tPrev">Précédent</button><button class="btn" data-act="tNext" id="tNext">Suivant</button></div>
+</div></div>
 <div class="hello" id="hello" hidden><div class="hbox">
   <div id="hStep0" hidden><h2>Code de l'équipe</h2><p>Entre le code donné par le staff pour accéder aux matchs partagés.</p><div class="addrow"><input type="text" id="hCode" autocomplete="off" aria-label="Code de l'équipe" placeholder="Code"><button class="btn" data-act="hCode">Valider</button></div><p class="msg" id="hCodeMsg"></p><button class="hback" data-act="hSkip">Continuer sans partage (données sur cet appareil)</button></div>
   <div id="hStep1"><h2>Qui es-tu ?</h2><p>Choisis ton profil pour commencer.</p><div class="pick" id="hWho"></div></div>
@@ -769,7 +789,8 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.hidden=true}));
 function addPlayer(){const i=$('addName'),n=i&&i.value.trim();if(!n)return;const isg=F.adding==='gk',sd=isg?other(F.side):F.side;if(!cur[sd].roster.some(p=>p.n===n))cur[sd].roster.push({n,gk:isg,num:/^\d+$/.test(n)?n:'',pos:''});if(isg)F.gk=n;else F.shooter=n;F.adding=null;persist(cur);renderForm()}
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){document.querySelectorAll('.modal').forEach(m=>m.hidden=true);return}
+  if(e.key==='Escape'){if(!$('tuto').hidden){endTuto();return}document.querySelectorAll('.modal').forEach(m=>m.hidden=true);return}
+  if(!$('tuto').hidden){if(e.key==='ArrowRight'){e.preventDefault();showTuto(tI+1)}else if(e.key==='ArrowLeft'){e.preventDefault();showTuto(tI-1)}return}
   const t=e.target;
   if(e.key==='Enter'&&t.id==='addName'){addPlayer();return}
   if(e.key==='Enter'&&t.id==='hCode'){submitCode();return}
@@ -817,6 +838,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     case'hWho':hPick=v;helloStep2();return;
     case'hNiv':applyProfile(hPick,v);return;
     case'hBack':openHello();return;
+    case'tSkip':endTuto();return;
+    case'tPrev':showTuto(tI-1);return;
+    case'tNext':if(tI>=TUTO.length-1)endTuto();else showTuto(tI+1);return;
     case'hCode':submitCode();return;
     case'hSkip':codeSkip=true;openHello();return;
     case'nt':nTeam=+v;renderN1();return;
@@ -834,6 +858,34 @@ document.addEventListener('change',e=>{const id=e.target.id;
   else if(id==='eTM'||id==='eTS'){F.mt=(+$('eTM').value)*60+(+$('eTS').value)}});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 
+/* ---------- Tutoriel ---------- */
+const TUTO=[
+ ['Bienvenue 👋',`<p>Cette application sert à <b>saisir chaque tir d'un match</b> (d'où il part, où il va, qui tire, quel gardien) puis à <b>lire les statistiques</b> des tireurs et des gardiens.</p>
+ <ul><li><b>Saisie</b> : on entre les tirs pendant ou après le match.</li><li><b>Stats</b> : le résumé du match ou de la saison.</li><li><b>Joueurs</b> : fiches tireurs et gardiens, ton espace gardien.</li><li><b>Nationale 1 / 3</b> : classement, prochaine journée, effectifs.</li></ul>
+ <p class="mut">Tout ce que tu saisis est partagé en direct avec le staff (en quelques secondes).</p>`],
+ ['Choisir ou créer un match',`<ul><li>En haut, le <b>menu déroulant</b> choisit le match à afficher.</li><li><b>Nouveau match</b> : choisis la date et les deux équipes. Pour une équipe du championnat, l'effectif est déjà rempli.</li><li>Tu peux coller le <b>lien de la feuille de match</b> et de la <b>vidéo</b> : ils s'affichent sous le score.</li><li><b>Gérer</b> : ouvrir ou supprimer un match, exporter les tirs (CSV pour Excel).</li><li>Le bouton <b>Profil · N1/N3 ▾</b> change de personne ou de championnat.</li></ul>`],
+ ['Saisir un tir (1/2) : terrain et cage',`<h3>Le terrain</h3><ul><li>Touche <b>1</b> : le départ de la course du tireur.</li><li>Touche <b>2</b> : l'endroit où il tire. Le poste se remplit tout seul.</li><li>Décoche « Saisir la course » pour ne placer que le point de tir.</li></ul>
+ <h3>La cage</h3><ul><li>Elle est dessinée <b>vue depuis le tireur</b> : plus l'angle est fermé, plus la cage paraît étroite.</li><li>Touche l'endroit visé. Hors du cadre = <b>à côté</b> ou <b>poteau</b> automatiquement.</li></ul>`],
+ ['Saisir un tir (2/2) : la fiche',`<ul><li><b>Équipe</b> et <b>période</b>.</li><li><b>Résultat</b> : but, arrêt (avec ballon récupéré ou perdu), à côté, poteau, contré.</li><li><b>Tireur</b> et <b>gardien en face</b> (+ pour en ajouter).</li><li><b>Poste</b>, <b>situation</b> (attaque placée, contre-attaque, 7 m…), <b>type de tir</b>.</li><li><b>Chrono</b> : lance-le, ou règle l'heure avec les menus minutes / secondes.</li></ul>
+ <div class="ex">Puis <b>Enregistrer le tir</b>. Sur PC : touches <b>B</b> but, <b>A</b> arrêt, <b>C</b> à côté, <b>P</b> poteau, <b>X</b> contré, <b>Entrée</b> enregistrer.</div>`],
+ ['Corriger et retrouver un tir',`<ul><li>Dans <b>Derniers tirs</b> : ✎ pour modifier (y compris le temps), × puis « Sûr ? » pour supprimer.</li><li>La <b>barre de recherche</b> fouille tous les tirs du match. On peut combiner les mots :</li></ul>
+ <div class="ex"><b>Blanc arret</b> · <b>Annecy 7 m</b> · <b>contre</b> · <b>pivot 2e MT</b> · <b>n°12</b> · <b>Baradat</b></div><p>Le résumé au-dessus donne le nombre de tirs, de buts, d'arrêts et la réussite.</p>`],
+ ['Lire les stats (1/3) : les chiffres',`<ul><li><b class="k">Réussite</b> = buts ÷ tirs. 15 buts sur 25 tirs = 60 %.</li><li><b class="k">Cadrés</b> = tirs qui vont au but (buts + arrêts) ÷ tirs.</li><li><b class="k">% arrêts</b> d'un gardien = arrêts ÷ tirs cadrés. Les tirs à côté ne comptent pas.</li><li><b class="k">Course moyenne</b> : distance entre le départ et le point de tir.</li><li><b class="k">Angle</b> : ouverture de la cage vue du tireur. <b>Fermé</b> (moins de 14°) = typiquement l'aile.</li></ul>
+ <p>Le bloc <b>À retenir</b> résume l'essentiel en phrases ; <b>Face à face</b> compare les deux équipes ligne par ligne.</p>`],
+ ['Lire les stats (2/3) : les graphiques',`<h3>Le terrain</h3><p><span class="dot" style="background:#1f9d55"></span>but <span class="dot" style="background:#1a56b8"></span>arrêt <span class="dot" style="background:#7d8996"></span>à côté <span class="dot" style="background:#d98b12"></span>poteau <span class="dot" style="background:#8b3fd1"></span>contré — le pointillé montre la course.<br>Le bouton <b>Postes</b> colore chaque poste du <b style="color:#c0392b">rouge</b> (peu efficace) au <b style="color:#1f9d55">vert</b> (efficace).</p>
+ <h3>La cage</h3><p>9 zones : le % = réussite dans la zone, « 4/7 » = 4 buts sur 7 tirs. Plus la case est foncée, plus elle est visée.</p>
+ <h3>Les barres</h3><p>Partie <b style="color:#1f9d55">verte</b> = buts, partie claire = tirs ratés. Par poste, situation, type de tir, distance, angle et période.</p>`],
+ ['Lire les stats (3/3) : joueurs et gardiens',`<ul><li><b>Joueurs</b> : clique un tireur pour voir ses courses, ses zones et ses types de tir.</li><li><b>Gardiens</b> : % d'arrêts, 7 m arrêtés, <b>point fort</b> (zone la mieux défendue) et <b>point faible</b>.</li><li>Sur la cage d'un gardien, le % est le <b>taux d'arrêt</b> dans la zone.</li><li>Le menu Équipe propose <b>Saison · nom de l'équipe</b> : tous ses matchs analysés cumulés.</li></ul>
+ <div class="ex">Gardien de Caluire ? <b>Mon espace gardien</b> (onglet Joueurs) regroupe tous tes arrêts de la saison.</div>`],
+ ['C\'est parti !',`<ul><li>Onglet <b>Nationale 1 / 3</b> : classement, journée à venir (bouton « Analyser ce match ») et effectifs.</li><li>Pour inviter quelqu'un : envoie-lui le lien du site et le <b>code de l'équipe</b>.</li><li>Tu peux revoir ce tuto à tout moment avec le bouton <b>? Tuto</b> en haut.</li></ul><p><b>Bonne analyse !</b></p>`]
+];
+let tI=0;
+function showTuto(i){tI=Math.max(0,Math.min(TUTO.length-1,i));const[t,b]=TUTO[tI];$('tuto').hidden=false;$('tTitle').textContent=t;$('tBody').innerHTML=b;$('tBody').scrollTop=0;$('tStep').textContent=(tI+1)+' / '+TUTO.length;
+  $('tDots').innerHTML=TUTO.map((_,k)=>`<i class="${k===tI?'on':''}"></i>`).join('');$('tPrev').hidden=tI===0;$('tNext').textContent=tI===TUTO.length-1?'Terminer':'Suivant';$('tNext').focus()}
+function endTuto(){$('tuto').hidden=true;try{localStorage.setItem('hbcal-tuto','1')}catch(e){}}
+const tutoSeen=()=>{try{return localStorage.getItem('hbcal-tuto')==='1'}catch(e){return true}};
+$('bTuto').addEventListener('click',()=>showTuto(0));
+
 /* ---------- Accueil ---------- */
 let hPick=null,codeSkip=false;
 async function submitCode(){const c=$('hCode').value.trim();if(!c)return;$('hCodeMsg').textContent='Vérification…';const ok=await checkCode(c);
@@ -850,6 +902,7 @@ function applyProfile(who,niv){
   const c=vis();setCur(c[0]||demo());
   const cs=isCal(cur.B.name)&&!isCal(cur.A.name)?'B':'A';JF.team=cs;
   renderWho();location.hash=isKeeper()?'joueurs':'stats';renderAll();
+  if(!tutoSeen())showTuto(0);
 }
 $('bWho').addEventListener('click',openHello);
 
