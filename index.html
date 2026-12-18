@@ -43,6 +43,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 .tabs a.on{background:var(--bg);color:var(--ink);opacity:1}
 .note{background:#fff4d6;color:#5a4300;padding:10px 16px;text-align:center;font-size:14px}
 .view{padding-top:16px}
+body.nomatch .mrow,body.nomatch #score{display:none}
 </style>
 <header class="top"><div class="wrap">
   <div class="brand"><h1>Caluire · Analyse des tirs</h1><button id="bWho" class="who" aria-label="Changer de profil ou de championnat"></button><button id="bTuto" class="who" aria-label="Revoir le tutoriel">? Tuto</button><span id="sync" class="sync">Chargement…</span></div>
@@ -797,7 +798,7 @@ function importJson(){
 
 /* ---------- Navigation ---------- */
 const VIEWS=['accueil','saisie','stats','joueurs','n1'];
-function show(t){tab=VIEWS.includes(t)?t:'accueil';VIEWS.forEach(v=>$('v-'+v).hidden=v!==tab);document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));renderTab()}
+function show(t){tab=VIEWS.includes(t)?t:'accueil';document.body.classList.toggle('nomatch',tab==='accueil'||tab==='n1');VIEWS.forEach(v=>$('v-'+v).hidden=v!==tab);document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));renderTab()}
 function renderTab(){if(tab==='accueil')renderHome();else if(tab==='stats')renderStats();else if(tab==='joueurs')renderJoueurs();else if(tab==='n1')renderN1()}
 function renderAll(){renderHeader();ensureGk();renderForm();drawCourtInput();drawGoalInput();renderRecent();renderTab()}
 
